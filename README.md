@@ -1,5 +1,8 @@
 # trustbeat-merklon — anchor merklon checkpoints to TrustBeat
 
+[![Maven Central](https://img.shields.io/maven-central/v/eu.trustbeat/trustbeat-merklon)](https://central.sonatype.com/artifact/eu.trustbeat/trustbeat-merklon)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Connects a [merklon](https://github.com/TrustBeat/merklon) transparency log running in
 **your** infrastructure to TrustBeat's qualified timestamping batcher. Every 10 minutes
 your log's signed checkpoint is anchored into a Merkle batch whose root carries an
@@ -101,3 +104,7 @@ mvn test
 Unit tests cover signature rejection, split-view detection, skip-unchanged, and
 evidence archiving, using genuinely signed notes (JDK Ed25519) verified through the
 real merklon facade — no network needed.
+
+## License
+
+MIT © [Trustbeat s.r.o.](https://trustbeat.eu) — see [LICENSE](LICENSE).
