@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>eu.trustbeat</groupId>
+  <artifactId>trustbeat-merklon</artifactId>
+  <version>0.1.0</version>
+  <packaging>jar</packaging>
+
+  <name>TrustBeat merklon connector</name>
+  <description>Anchors merklon transparency-log checkpoints to TrustBeat's qualified
+    timestamping batcher — embeddable library plus standalone agent</description>
+  <url>https://trustbeat.eu</url>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+
+  <organization>
+    <name>Trustbeat s.r.o.</name>
+    <url>https://trustbeat.eu</url>
+  </organization>
+
+  <!-- developers + scm are required by the Maven Central Portal. -->
+  <developers>
+    <developer>
+      <name>Trustbeat s.r.o.</name>
+      <organization>Trustbeat s.r.o.</organization>
+      <organizationUrl>https://trustbeat.eu</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <url>https://github.com/TrustBeat/trustbeat-merklon</url>
+    <connection>scm:git:https://github.com/TrustBeat/trustbeat-merklon.git</connection>
+    <developerConnection>scm:git:git@github.com:TrustBeat/trustbeat-merklon.git</developerConnection>
+  </scm>
+
+  <properties>
+    <!-- merklon requires JDK 17+; the SDK itself is 11 -->
+    <java.version>17</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>5.11.4</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>eu.trustbeat</groupId>
+      <artifactId>trustbeat-sdk</artifactId>
+      <version>0.3.0</version>
+    </dependency>
+    <!-- merklon Java facade (java.util types only); pulls merklon-core + Scala stdlib -->
+    <dependency>
+      <groupId>eu.trustbeat</groupId>
+      <artifactId>merklon-java_3</artifactId>
+      <version>0.1.0</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+      <!-- Self-contained agent jar: java -jar trustbeat-merklon-<v>-agent.jar -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <shadedArtifactAttached>true</shadedArtifactAttached>
+              <shadedClassifierName>agent</shadedClassifierName>
+              <!-- Keep the real pom as the deployed pom. Without this, shade
+                   installs a dependency-reduced pom (deps stripped because the
+                   uber-jar bundles them) as the MAIN artifact's pom, which would
+                   drop merklon-java_3 + trustbeat-sdk from library consumers. -->
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>eu.trustbeat.merklon.AnchorAgent</mainClass>
+                </transformer>
+              </transformers>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <!--
+    Maven Central release plumbing. Inactive by default so `mvn test`/`package`
+    stay fast and need no GPG key. Activate explicitly when cutting a release:
+
+        MAVEN_GPG_PASSPHRASE='…' mvn -P release clean deploy
+
+    Requires: the verified `eu.trustbeat` namespace on central.sonatype.com, a GPG
+    signing key, and a `central` server entry (Portal token) plus GPG passphrase
+    in settings.xml / CI secrets. See RELEASING.md. Mirrors the sdk/java setup.
+
+    Note: the shaded `-agent.jar` is an attached artifact; the GPG plugin signs it
+    too, so it is published to Central alongside the library jar.
+  -->
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <!-- Required by Central: -sources.jar. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <!-- Required by Central: -javadoc.jar. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <configuration>
+              <doclint>none</doclint>
+              <quiet>true</quiet>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <!-- Required by Central: GPG signatures on every artifact.
+               Passphrase is read from the MAVEN_GPG_PASSPHRASE env var. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.7</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <!-- Uploads the bundle to the Central Portal and (auto)publishes it.
+               Credentials come from the <server id="central"> entry. -->
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.7.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>
