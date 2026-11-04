@@ -48,7 +48,7 @@ class MerklonAnchorTest {
         AnchorProof proofFor(String hash) {
             return new AnchorProof("anchor-1", hash, "SHA-256", "batch-42", 3,
                 "ab".repeat(32), List.of(), new byte[] {0x30, 0x03}, "rfc3161",
-                "serial-1", "Certum QTSA (Poland)", "2026-07-19T12:10:00Z", null, null);
+                "serial-1", "Example QTSA", "2026-07-19T12:10:00Z", null, null);
         }
     }
 
@@ -151,7 +151,7 @@ class MerklonAnchorTest {
         assertNotNull(proof);
         String json = Files.readString(anchor.evidenceProofFile(r));
         assertTrue(json.contains("\"batch_id\": \"batch-42\""));
-        assertTrue(json.contains("\"provider\": \"Certum QTSA (Poland)\""));
+        assertTrue(json.contains("\"provider\": \"Example QTSA\""));
     }
 
     @Test

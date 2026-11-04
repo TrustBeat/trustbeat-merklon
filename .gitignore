@@ -1,3 +1,13 @@
 target/
 dependency-reduced-pom.xml
 *.class
+
+# Internal notes — never publish
+*.private.md
+# Secrets — never commit keys
+*.pem
+*.key
+*.p12
+*.jks
+# Windows download markers (WSL)
+*:Zone.Identifier
